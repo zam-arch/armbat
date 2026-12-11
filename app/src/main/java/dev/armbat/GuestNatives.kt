@@ -274,6 +274,12 @@ internal object GuestNatives {
      */
     external fun imageEnhance(mode: Int, probePath: String)
 
+    /**
+     * The frame cap for this run in frames per second, 0 for none (see
+     * GuestFrameLimit). Called before the guest starts.
+     */
+    external fun frameLimit(fps: Int)
+
     private val directReleases = ReferenceQueue<ByteBuffer>()
     private val directBlocks = HashMap<PhantomReference<ByteBuffer>, Long>()
 

@@ -37,6 +37,7 @@
 #include "armbat/guest_properties.h"
 #include "armbat/handles.h"
 #include "armbat/hle.h"
+#include "armbat/frame_limit.h"
 #include "armbat/image_enhance.h"
 #include "armbat/jni_bridge.h"
 #include "armbat/trace.h"
@@ -2120,15 +2121,25 @@ void RegisterAndroidFunctions(HleRegistry& registry) {
         // The frame is finished: what the guest drew into the offscreen target
         // is sharpened into the real backbuffer now, before it is handed over.
         image::Present(display, surface);
+        // The frame cap, when the user set one: wait here, between the last
+        // draw and the swap, so the guest neither translates nor draws the
+        // frames the cap would have thrown away.
+        frame_limit::Pace();
         const int result = function != nullptr ? function(display, surface) : 0;
         call.Return(static_cast<std::uint32_t>(result));
     });
     registry.Add("eglSwapInterval", [](HleCall& call) {
         using Function = int (*)(void*, int);
         const auto function = reinterpret_cast<Function>(EglSymbol("eglSwapInterval"));
+        int interval = static_cast<int>(call.Arg(1));
+        // A guest that turns vsync off draws as fast as it can, which is what
+        // the frame cap exists to stop. With a cap set, keep at least one
+        // vertical blank per swap; the cap decides the rest.
+        if (interval < 1 && frame_limit::Current() > 0) {
+            interval = 1;
+        }
         const int result = function != nullptr
-                               ? function(LookupHostHandle(call.Arg(0)),
-                                          static_cast<int>(call.Arg(1)))
+                               ? function(LookupHostHandle(call.Arg(0)), interval)
                                : 0;
         call.Return(static_cast<std::uint32_t>(result));
     });
