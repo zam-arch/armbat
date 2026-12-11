@@ -27,6 +27,7 @@
 #include <utility>
 #include <vector>
 
+#include "armbat/frame_limit.h"
 #include "armbat/guest_arena.h"
 #include "armbat/guest_container.h"
 #include "armbat/guest_input.h"
@@ -1353,6 +1354,16 @@ Java_dev_armbat_GuestNatives_imageEnhance(JNIEnv* env, jclass /*self*/, jint mod
 extern "C" JNIEXPORT void JNICALL
 Java_dev_armbat_GuestPresent_nativePresent(JNIEnv* /*env*/, jobject /*self*/) {
     armbat::image::PresentNow();
+    // Java-side presentations are paced here, one swap away, exactly like the
+    // native eglSwapBuffers path.
+    armbat::frame_limit::Pace();
+}
+
+// The frame cap for this run, in frames per second (0 = off). Read by the
+// launcher from /sdcard/armbat before the guest starts (see GuestFrameLimit).
+extern "C" JNIEXPORT void JNICALL
+Java_dev_armbat_GuestNatives_frameLimit(JNIEnv* /*env*/, jclass /*self*/, jint fps) {
+    armbat::frame_limit::Configure(fps);
 }
 
 // Guest dex that asks for a direct buffer gets its bytes from the guest arena.

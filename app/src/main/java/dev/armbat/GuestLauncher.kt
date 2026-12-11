@@ -1600,6 +1600,13 @@ class GuestLauncher(private val host: Activity) {
             GuestImage.mode(host),
             GuestImage.record(host, prepared.packageName),
         )
+        // The frame cap, from /sdcard/armbat/fps.txt or the per-game file
+        // (see GuestFrameLimit). Like the mode above, it is read once here.
+        val fps = GuestFrameLimit.fps(prepared.packageName)
+        GuestNatives.frameLimit(fps)
+        if (fps > 0) {
+            ArmbatLog.i(TAG, "frame limit: $fps fps")
+        }
         // Guest code reads /proc/self/cmdline to learn which of its own
         // processes it runs in. A component the archive declares in another
         // process is hosted here, in the container's single one, so that file
